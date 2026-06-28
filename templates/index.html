@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexdo Social</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/socket.io-client@4.7.5/dist/socket.io.min.js"></script>
+</head>
+<body>
+    <div id="login-overlay" class="modal-overlay">
+        <div class="modal-card">
+            <h2 class="title-text">Nexdo Social</h2>
+            <p class="subtitle-text">Crea tu perfil</p>
+            
+            <div id="login-register-view">
+                <div class="avatar-upload-container">
+                    <div id="login-avatar-preview" class="avatar-circle">?</div>
+                    <label for="login-file-input" class="btn-secondary small-btn">Elegir Foto</label>
+                    <input type="file" id="login-file-input" accept="image/*" class="hidden">
+                </div>
+                
+                <input type="text" id="login-name-input" placeholder="Tu nombre o apodo" autocomplete="off">
+                <input type="text" id="login-bio-input" placeholder="Escribe una breve descripción" autocomplete="off">
+                
+                <button id="btn-register" class="btn-primary full-width">Crear Cuenta</button>
+                <p class="footer-link">¿Ya tienes cuenta? <span id="link-recover" class="accent-text">Ingresa con tu ID</span></p>
+            </div>
+
+            <div id="login-recover-view" class="hidden">
+                <input type="text" id="login-id-input" placeholder="ID de tu cuenta (Ej: 00001)" autocomplete="off" maxlength="5">
+                <button id="btn-recover" class="btn-primary full-width">Ingresar</button>
+                <p class="footer-link"><span id="link-back-register" class="accent-text">Volver a crear cuenta</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-overlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2>Ajustes de Perfil</h2>
+            <div class="avatar-upload-container">
+                <div id="settings-avatar-preview" class="avatar-circle large">?</div>
+                <label for="settings-file-input" class="btn-secondary">Cambiar Foto</label>
+                <input type="file" id="settings-file-input" accept="image/*" class="hidden">
+            </div>
+            <input type="text" id="settings-name-input" placeholder="Tu nombre">
+            <input type="text" id="settings-bio-input" placeholder="Tu descripción/estado">
+            
+            <div class="btn-group">
+                <button id="btn-close-settings" class="btn-secondary">Cancelar</button>
+                <button id="btn-save-settings" class="btn-primary">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-friend-overlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2>Nuevo Mensaje</h2>
+            <input type="text" id="friend-id-input" placeholder="ID del usuario (Ej: 00002)" maxlength="5">
+            <div class="btn-group">
+                <button id="btn-cancel-add" class="btn-secondary">Cancelar</button>
+                <button id="btn-confirm-add" class="btn-primary">Iniciar Chat</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="contact-profile-overlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <h2>Información del Contacto</h2>
+            <div class="contact-info-display">
+                <div id="contact-profile-avatar" class="avatar-circle large mx-auto"></div>
+                <h3 id="contact-profile-original-name" class="mt-2">Nombre Original</h3>
+                <span id="contact-profile-id" class="purple-tag mx-auto">#00000</span>
+                <p id="contact-profile-bio" class="contact-bio">Sin descripción</p>
+            </div>
+            
+            <div class="divider"></div>
+            <p class="subtitle-text" style="text-align: left; margin-bottom: 5px;">¿Cómo quieres que aparezca en tu lista?</p>
+            <input type="text" id="contact-alias-input" placeholder="Escribe un alias o apodo">
+            
+            <div class="btn-group">
+                <button id="btn-close-contact-profile" class="btn-secondary">Cerrar</button>
+                <button id="btn-save-contact-alias" class="btn-primary">Guardar Nombre</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <header class="header-panel">
+                <div class="user-profile-header">
+                    <div id="my-avatar-container"></div>
+                    <div class="user-profile-info">
+                        <span id="my-profile-name">Cargando...</span>
+                        <span id="my-profile-id" class="purple-tag">#00000</span>
+                    </div>
+                </div>
+                <div class="header-actions">
+                    <button class="icon-btn" id="btn-open-settings" title="Ajustes">⚙️</button>
+                    <button class="icon-btn" id="btn-add-friend" title="Nuevo Chat">➕</button>
+                    <button class="icon-btn" id="btn-logout" title="Cerrar Sesión">🚪</button>
+                </div>
+            </header>
+            <div class="chats-list" id="chats-list-container"></div>
+        </aside>
+
+        <main class="chat-window empty" id="chat-window-main">
+            <div class="no-chat-selected" id="no-chat-screen">
+                <p>Selecciona un chat o inicia uno nuevo para comenzar.</p>
+            </div>
+
+            <div class="chat-active-container hidden" id="chat-active-screen">
+                <header class="header-panel clickable-header" id="active-chat-header" title="Ver información del contacto">
+                    <div class="chat-header-details">
+                        <div id="active-chat-avatar"></div>
+                        <div class="chat-header-text">
+                            <span id="current-chat-title">Nombre</span>
+                            <span class="click-to-view">Clic para ver info</span>
+                        </div>
+                    </div>
+                </header>
+
+                <div class="messages-container" id="messages-display"></div>
+
+                <div id="emoji-picker" class="emoji-picker hidden"></div>
+
+                <footer class="chat-footer">
+                    <button class="icon-btn" id="btn-toggle-emojis">😀</button>
+                    <button class="icon-btn" id="btn-attach-file">📎</button>
+                    <input type="file" id="chat-file-input" accept="image/*" class="hidden">
+
+                    <form id="message-form" class="input-form">
+                        <input type="text" id="message-input" placeholder="Escribe un mensaje..." autocomplete="off">
+                        <button type="submit" class="icon-btn send-btn">🚀</button>
+                    </form>
+                </footer>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
